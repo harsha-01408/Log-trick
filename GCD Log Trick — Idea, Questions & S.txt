@@ -1,0 +1,233 @@
+GCD Log Trick — Idea, Questions & Solutions
+Part A — The Log Trick (Idea you’ll reuse)
+1) Modular GCD: keep a running sum of logs instead of multiplying primes. Maintain S = Σ log pᵢ and stop when S > log(2B). Same condition as ∏pᵢ > 2B but cheaper to check.
+2) Subarray GCD problems: at index i, keep only the DISTINCT gcds of all subarrays ending at i. Because gcd never increases, the number of distinct values is ~O(log V). This “log states” compression turns many otherwise O(n²) scans into ~O(n log V).
+Template: next = {(a[i],1)}; for (g,c) in prev: g2=gcd(g,a[i]); next[g2]+=c; dedupe by g; prev=next. Now you have all gcds (and counts) for subarrays ending at i.
+Part B — Questions & Solutions
+GCD LogTrick (Cheat sheet)
+Use this when the score depends on gcd over subarrays. Maintain distinct gcd states per end index i, each optionally carrying a count or a left boundary.
+2447. Number of Subarrays With GCD Equal to K (non brute force)
+Problem: Count subarrays whose gcd is exactly K.
+Idea: log states with counts. For each i, dedupe gcds of all subarrays ending at i and accumulate how many land exactly on K.
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+static inline int gcdv(int a, int b) {
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    while (b) { int t = a % b; a = b; b = t; }
+    return a;
+}
+
+class Solution {
+public:
+    long long subarrayGCD(vector<int>& nums, int K) {
+        vector<pair<int,long long>> prev, next;
+        long long ans = 0;
+        for (int x : nums) {
+            next.clear();
+            next.push_back({x, 1});
+            for (auto &p : prev) {
+                int g2 = gcdv(p.first, x);
+                if (next.back().first == g2) next.back().second += p.second;
+                else next.push_back({g2, p.second});
+            }
+            prev.swap(next);
+            for (auto &p : prev) if (p.first == K) ans += p.second;
+        }
+        return ans;
+    }
+};
+Time: O(n log V). Space: O(log V).
+2654. Minimum Operations to Make All Elements 1 (non brute force)
+Standard result: If there is at least one ‘1’, answer = (#non ones). Else find the shortest subarray with gcd 1; if its length is L, answer = (L−1) + (n−1).
+We use log states to find the minimal L efficiently.
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+static inline int gcdv(int a, int b) {
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    while (b) { int t = a % b; a = b; b = t; }
+    return a;
+}
+
+class Solution {
+public:
+    int minOperations(vector<int>& nums) {
+        int n = (int)nums.size();
+        int ones = 0;
+        for (int x : nums) if (x == 1) ++ones;
+        if (ones) return n - ones;
+
+        vector<pair<int,int>> prev, next; // (g, leftIndex)
+        int bestLen = n + 1;
+
+        for (int i = 0; i < n; ++i) {
+            next.clear();
+            next.push_back({nums[i], i});
+            for (auto &pr : prev) {
+                int g2 = gcdv(pr.first, nums[i]);
+                if (next.back().first != g2) next.push_back({g2, pr.second});
+            }
+            prev.swap(next);
+            for (auto &pr : prev) if (pr.first == 1) bestLen = min(bestLen, i - pr.second + 1);
+        }
+        return bestLen == n + 1 ? -1 : (bestLen - 1) + (n - 1);
+    }
+};
+Time: O(n log V). Space: O(log V).
+3605. Minimum Stability Factor of Array (assumed definition)
+Working assumption (edit to match the exact statement you have): stability(subarray) = gcd(subarray) × length(subarray), and we seek the minimum over all subarrays.
+With log states, just evaluate score = g × len for each gcd run and keep the minimum.
+#include <vector>
+#include <algorithm>
+#include <limits>
+using namespace std;
+
+static inline int gcdv(int a, int b) {
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    while (b) { int t = a % b; a = b; b = t; }
+    return a;
+}
+
+class Solution {
+public:
+    long long minStability(vector<int>& nums) {
+        const long long INF = (long long)4e18;
+        vector<pair<int,int>> prev, next; // (g, left)
+        long long best = INF;
+        for (int i = 0; i < (int)nums.size(); ++i) {
+            next.clear();
+            next.push_back({nums[i], i});
+            for (auto &pr : prev) {
+                int g2 = gcdv(pr.first, nums[i]);
+                if (next.back().first != g2) next.push_back({g2, pr.second});
+            }
+            prev.swap(next);
+            for (auto &pr : prev) {
+                long long g = pr.first;
+                long long len = i - pr.second + 1;
+                best = min(best, g * len);
+            }
+        }
+        return best;
+    }
+};
+If your problem defines “stability” differently, replace the score formula accordingly; the log states loop stays the same.
+3574. Maximum Subarray GCD Score (non brute force)
+Typical score = gcd(subarray) × length(subarray). Using log states, evaluate every gcd run at each i and keep the maximum.
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+static inline int gcdv(int a, int b) {
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    while (b) { int t = a % b; a = b; b = t; }
+    return a;
+}
+
+class Solution {
+public:
+    long long maxGcdScore(vector<int>& nums) {
+        vector<pair<int,int>> prev, next; // (g, left)
+        long long best = 0;
+        for (int i = 0; i < (int)nums.size(); ++i) {
+            next.clear();
+            next.push_back({nums[i], i});
+            for (auto &pr : prev) {
+                int g2 = gcdv(pr.first, nums[i]);
+                if (next.back().first != g2) next.push_back({g2, pr.second});
+            }
+            prev.swap(next);
+            for (auto &pr : prev) {
+                long long g = pr.first;
+                long long len = i - pr.second + 1;
+                best = max(best, g * len);
+            }
+        }
+        return best;
+    }
+};
+Time: O(n log V). Space: O(log V).
+2941. Maximum GCD Sum of a Subarray 
+Score = gcd(subarray) × sum(subarray), with a length constraint (≥ k). We keep log states for gcd and use a sparse table RMQ on prefix sums to get the minimum prefix over admissible starts.
+#include <vector>
+#include <algorithm>
+#include <limits>
+using namespace std;
+
+static inline int gcdv(int a, int b) {
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    while (b) { int t = a % b; a = b; b = t; }
+    return a;
+}
+
+struct MinTable {
+    int n = 0, K = 0;
+    vector<int> lg;
+    vector<vector<long long>> st;
+    void build(const vector<long long>& a) {
+        n = (int)a.size();
+        lg.assign(n + 1, 0);
+        for (int i = 2; i <= n; ++i) lg[i] = lg[i >> 1] + 1;
+        K = lg[n];
+        st.assign(K + 1, vector<long long>(n));
+        st[0] = a;
+        for (int k = 1; k <= K; ++k) {
+            int len = 1 << k, half = len >> 1;
+            for (int i = 0; i + len <= n; ++i)
+                st[k][i] = min(st[k - 1][i], st[k - 1][i + half]);
+        }
+    }
+    long long query(int L, int R) const {
+        if (L > R) return numeric_limits<long long>::max() / 4;
+        int k = lg[R - L + 1];
+        return min(st[k][L], st[k][R - (1 << k) + 1]);
+    }
+};
+
+struct State { int g, L; };
+
+class Solution {
+public:
+    long long maxGcdSum(vector<int>& nums, int k) {
+        int n = (int)nums.size();
+        vector<long long> pref(n + 1, 0);
+        for (int i = 0; i < n; ++i) pref[i + 1] = pref[i] + nums[i];
+        MinTable rmq; rmq.build(pref);
+
+        vector<State> cur, nxt;
+        long long best = 0;
+        for (int i = 0; i < n; ++i) {
+            nxt.clear();
+            nxt.push_back({nums[i], i});
+            for (const auto& s : cur) {
+                int g2 = gcdv(s.g, nums[i]);
+                if (nxt.back().g != g2) nxt.push_back({g2, s.L});
+            }
+            reverse(nxt.begin(), nxt.end());
+            cur.swap(nxt);
+
+            for (int j = 0; j < (int)cur.size(); ++j) {
+                int g = cur[j].g;
+                int L = cur[j].L;
+                int R = (j + 1 < (int)cur.size() ? cur[j + 1].L - 1 : i);
+                int hi = min(R, i - k + 1);
+                if (hi < L) continue;
+                long long mn = rmq.query(L, hi);
+                long long s = pref[i + 1] - mn;
+                best = max(best, s * g);
+            }
+        }
+        return best;
+    }
+};
+
+
+
