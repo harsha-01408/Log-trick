@@ -230,4 +230,19 @@ public:
 };
 
 
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+
+You are given an integer array arr and an integer k.
+
+For every possible contiguous subarray arr[l..r], compute its bitwise OR value:
+    arr[l] | arr[l+1] | ... | arr[r]
+
+Collect these OR values for all subarrays (counting duplicates), sort them in
+descending order, and return the k-th largest value.
+
+If k is larger than the total number of subarrays, return -1.
+
+
+
 
